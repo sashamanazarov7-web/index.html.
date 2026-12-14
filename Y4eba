@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Моё расписание</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card-bg: #f8fafc;
+      --primary: #3b82f6;
+      --primary-light: #eff6ff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --active-accent: #10b981;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+    }
+
+    .widget {
+      background: var(--bg);
+      width: 100%;
+      max-width: 400px;
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+      padding: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .clock {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 4px 10px;
+      border-radius: 12px;
+    }
+
+    .days-tabs {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 16px;
+      background: var(--card-bg);
+      padding: 4px;
+      border-radius: 12px;
+    }
+
+    .day-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 8px 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .day-btn.active {
+      background: var(--bg);
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    .schedule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item {
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--card-bg);
+      border-radius: 12px;
+      border-left: 4px solid transparent;
+      transition: 0.2s;
+    }
+
+    .item.current {
+      background: #ecfdf5;
+      border-left-color: var(--active-accent);
+    }
+
+    .time {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      width: 85px;
+      flex-shrink: 0;
+    }
+
+    .item.current .time {
+      color: var(--active-accent);
+    }
+
+    .info {
+      flex: 1;
+    }
+
+    .subject {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .break-line {
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      padding: 2px 0;
+    }
+
+    .break-line.active-break {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      padding: 24px 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="widget">
+  <div class="header">
+    <h2 class="title">Расписание уроков</h2>
+    <div class="clock" id="clock">00:00</div>
+  </div>
+
+  <div class="days-tabs" id="daysTabs"></div>
+  <div class="schedule-list" id="scheduleList"></div>
+</div>
+
+<script>
+  const scheduleData = {
+    1: [
+      { start: "08:15", end: "08:55", title: "Разговоры о важном", breakAfter: "20 мин (08:55–09:15)" },
+      { start: "09:15", end: "09:55", title: "Физическая культура", breakAfter: "20 мин (09:55–10:15)" },
+      { start: "10:15", end: "10:55", title: "Труд (технология)", breakAfter: "10 мин (10:55–11:05)" },
+      { start: "11:05", end: "11:45", title: "Труд (технология)", breakAfter: "10 мин (11:45–11:55)" },
+      { start: "11:55", end: "12:35", title: "Русский язык", breakAfter: "10 мин (12:35–12:45)" },
+      { start: "12:45", end: "13:25", title: "Литература" }
+    ],
+    2: [
+      { start: "08:15", end: "08:55", title: "МХК", breakAfter: "20 мин (08:55–09:15)" },
+      { start: "09:15", end: "09:55", title: "История", breakAfter: "20 мин (09:55–10:15)" },
+      { start: "10:15", end: "10:55", title: "Биология", breakAfter: "10 мин (10:55–11:05)" },
+      { start: "11:05", end: "11:45", title: "Математика", breakAfter: "10 мин (11:45–11:55)" },
+      { start: "11:55", end: "12:35", title: "Русский язык", breakAfter: "10 мин (12:35–12:45)" },
+      { start: "12:45", end: "13:25", title: "Иностранный язык" }
+    ],
+    3: [
+      { start: "08:15", end: "08:55", title: "Читательская грамотность", breakAfter: "20 мин (08:55–09:15)" },
+      { start: "09:15", end: "09:55", title: "ИЗО", breakAfter: "20 мин (09:55–10:15)" },
+      { start: "10:15", end: "10:55", title: "Математика", breakAfter: "10 мин (10:55–11:05)" },
+      { start: "11:05", end: "11:45", title: "Русский язык", breakAfter: "10 мин (11:45–11:55)" },
+      { start: "11:55", end: "12:35", title: "История", breakAfter: "10 мин (12:35–12:45)" },
+      { start: "12:45", end: "13:25", title: "География" }
+    ],
+    4: [
+      { start: "08:15", end: "08:55", title: "Физическая культура", breakAfter: "20 мин (08:55–09:15)" },
+      { start: "09:15", end: "09:55", title: "Литература", breakAfter: "20 мин (09:55–10:15)" },
+      { start: "10:15", end: "10:55", title: "История", breakAfter: "10 мин (10:55–11:05)" },
+      { start: "11:05", end: "11:45", title: "Математика", breakAfter: "10 мин (11:45–11:55)" },
+      { start: "11:55", end: "12:35", title: "Русский язык", breakAfter: "10 мин (12:35–12:45)" },
+      { start: "12:45", end: "13:25", title: "Легкая атлетика" }
+    ],
+    5: [
+      { start: "08:15", end: "08:55", title: "Литература", breakAfter: "20 мин (08:55–09:15)" },
+      { start: "09:15", end: "09:55", title: "Математика", breakAfter: "20 мин (09:55–10:15)" },
+      { start: "10:15", end: "10:55", title: "Математика", breakAfter: "10 мин (10:55–11:05)" },
+      { start: "11:05", end: "11:45", title: "Русский язык", breakAfter: "10 мин (11:45–11:55)" },
+      { start: "11:55", end: "12:35", title: "Музыка", breakAfter: "10 мин (12:35–12:45)" },
+      { start: "12:45", end: "13:25", title: "Иностранный язык" }
+    ],
+    6: [],
+    0: []
+  };
+
+  const daysNames = [
+    { id: 1, label: "Пн" },
+    { id: 2, label: "Вт" },
+    { id: 3, label: "Ср" },
+    { id: 4, label: "Чт" },
+    { id: 5, label: "Пт" },
+    { id: 6, label: "Сб" },
+    { id: 0, label: "Вс" }
+  ];
+
+  let selectedDay = new Date().getDay();
+
+  function timeToMinutes(timeStr) {
+    const [h, m] = timeStr.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  function renderTabs() {
+    const tabsContainer = document.getElementById("daysTabs");
+    tabsContainer.innerHTML = "";
+    daysNames.forEach(day => {
+      const btn = document.createElement("button");
+      btn.className = `day-btn ${day.id === selectedDay ? "active" : ""}`;
+      btn.textContent = day.label;
+      btn.onclick = () => {
+        selectedDay = day.id;
+        renderTabs();
+        renderSchedule();
+      };
+      tabsContainer.appendChild(btn);
+    });
+  }
+
+  function renderSchedule() {
+    const listContainer = document.getElementById("scheduleList");
+    listContainer.innerHTML = "";
+
+    const items = scheduleData[selectedDay] || [];
+    const now = new Date();
+    const currentDay = now.getDay();
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+    if (items.length === 0) {
+      listContainer.innerHTML = `<div class="empty">Выходной день — уроков нет 🎉</div>`;
+      return;
+    }
+
+    items.forEach((item, index) => {
+      const startMin = timeToMinutes(item.start);
+      const endMin = timeToMinutes(item.end);
+      const isCurrent = (selectedDay === currentDay) && (currentMinutes >= startMin && currentMinutes < endMin);
+
+      const el = document.createElement("div");
+      el.className = `item ${isCurrent ? "current" : ""}`;
+      el.innerHTML = `
+        <div class="time">${item.start} – ${item.end}</div>
+        <div class="info">
+          <div class="subject">${index + 1}. ${item.title}</div>
+        </div>
+      `;
+      listContainer.appendChild(el);
+
+      if (item.breakAfter && items[index + 1]) {
+        const nextStartMin = timeToMinutes(items[index + 1].start);
+        const isBreakNow = (selectedDay === currentDay) && (currentMinutes >= endMin && currentMinutes < nextStartMin);
+        const breakEl = document.createElement("div");
+        breakEl.className = `break-line ${isBreakNow ? "active-break" : ""}`;
+        breakEl.textContent = `Перемена: ${item.breakAfter}`;
+        listContainer.appendChild(breakEl);
+      }
+    });
+  }
+
+  function updateClock() {
+    const now = new Date();
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    document.getElementById("clock").textContent = `${hours}:${minutes}`;
+    renderSchedule();
+  }
+
+  renderTabs();
+  updateClock();
+  setInterval(updateClock, 30000);
+</script>
+
+</body>
+</html>
